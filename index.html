@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Календарь</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: "Courier New", Courier, monospace;
+      background: #f5f1e6;
+      color: #1b355d;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 8px 0 12px;
+      letter-spacing: 0.05em;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    button {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 14px;
+      padding: 2px 8px;
+      border-radius: 0;
+      border: 1px solid #1b355d;
+      background: #f5f1e6;
+      color: #1b355d;
+    }
+    button:active {
+      transform: translateY(1px);
+    }
+    .month-label {
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-top: 4px;
+      font-size: 11px;
+      color: #64739a;
+    }
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    /* базовая клетка дня (бумага) */
+    .day-cell {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 2px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f5f1e6;
+      color: #1b355d;
+      border: 1px solid #d5cbb5;
+      cursor: pointer;
+    }
+    .day-cell.empty {
+      visibility: hidden;
+      cursor: default;
+    }
+    .day-cell.today {
+      border: 2px solid #1b355d;
+    }
+
+    /* уровни фиолетовой яркости */
+    .day-cell.level1 {   /* 1–2 дела */
+      background: #eee6ff;   /* очень светлая лаванда */
+      color: #2c2347;
+      border-color: #d2c4ff;
+    }
+    .day-cell.level2 {   /* 3–4 дела */
+      background: #c2a8ff;   /* средний фиолетовый */
+      color: #1c1433;
+      border-color: #a484ff;
+    }
+    .day-cell.level3 {   /* 5+ дел (супердень) */
+      background: #9a6bff;   /* яркий фиолетовый */
+      color: #0e0821;
+      border-color: #7c47f0;
+    }
+    .choice-yes-active {
+      background: #b9f6a5;   /* мягкий зелёный */
+      color: #0b3b16;
+      border-color: #8ad46f;
+    }
+    .choice-no-active {
+      background: #f7c0b0;   /* мягкий лососевый */
+      color: #5a231b;
+      border-color: #e59a89;
+    }
+
+  </style>
+</head>
+<body>
+  <h1>Мой календарь</h1>
+
+  <div class="top-bar">
+    <button id="prevMonthBtn">&lt;</button>
+    <div class="month-label" id="monthLabel"></div>
+    <button id="nextMonthBtn">&gt;</button>
+  </div>
+
+  <div class="weekdays">
+    <div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div>
+  </div>
+  <div id="calendar" class="calendar"></div>
+
+  <div id="dayPanel" style="margin-top:16px; padding:12px; border-top:1px solid #d5cbb5;">
+    <div id="selectedDateText" style="margin-bottom:8px; font-weight:700;"></div>
+
+      <div style="margin-bottom:6px;">
+      Работала над дипломом?
+      <button class="choice-btn" data-field="diploma" data-value="yes"
+              onclick="setTodayAnswer('diploma', true, this)">Да</button>
+      <button class="choice-btn" data-field="diploma" data-value="no"
+              onclick="setTodayAnswer('diploma', false, this)">Нет</button>
+    </div>
+
+    <div style="margin-bottom:6px;">
+      Работала над методическими материалами?
+      <button class="choice-btn" data-field="method" data-value="yes"
+              onclick="setTodayAnswer('method', true, this)">Да</button>
+      <button class="choice-btn" data-field="method" data-value="no"
+              onclick="setTodayAnswer('method', false, this)">Нет</button>
+    </div>
+
+    <div style="margin-bottom:6px;">
+      Работала над секондом / вещами?
+      <button class="choice-btn" data-field="second" data-value="yes"
+              onclick="setTodayAnswer('second', true, this)">Да</button>
+      <button class="choice-btn" data-field="second" data-value="no"
+              onclick="setTodayAnswer('second', false, this)">Нет</button>
+    </div>
+
+    <div style="margin-bottom:6px;">
+      Отдыхала осознанно?
+      <button class="choice-btn" data-field="rest" data-value="yes"
+              onclick="setTodayAnswer('rest', true, this)">Да</button>
+      <button class="choice-btn" data-field="rest" data-value="no"
+              onclick="setTodayAnswer('rest', false, this)">Нет</button>
+    </div>
+
+    <div style="margin-bottom:6px;">
+      Было значимое событие / встреча?
+      <button class="choice-btn" data-field="event" data-value="yes"
+              onclick="setTodayAnswer('event', true, this)">Да</button>
+      <button class="choice-btn" data-field="event" data-value="no"
+              onclick="setTodayAnswer('event', false, this)">Нет</button>
+    </div>
+
+
+    <div style="margin-bottom:6px;">
+      Сколько денег заработала (₽)?
+      <input id="earnedInput" type="number" min="0" step="100" placeholder="0"
+             style="width:120px; font-family:'Courier New', monospace;">
+    </div>
+
+    <div style="margin-bottom:6px;">
+      Сколько денег отложила (₽)?
+      <input id="savedInput" type="number" min="0" step="100" placeholder="0"
+             style="width:120px; font-family:'Courier New', monospace;">
+    <div id="dayEventsPanel" style="margin-top:10px; font-size:12px;">
+      <!-- сюда будем подставлять расписание дня -->
+    </div>
+    </div>    
+<div id="daySaveStatus" style="margin-top:6px; font-size:12px; color:#1f6b3b;"></div>
+
+  <div id="monthPanel" style="margin-top:16px; padding:12px; border-top:1px solid #d5cbb5;">
+    <h2 style="margin:0 0 8px; font-size:16px;">Цели месяца</h2><div style="margin-bottom:6px;">
+  <div id="monthGoalsContainer"></div>
+</div>
+
+    <div style="margin-bottom:6px;">
+      Сколько денег заработала за месяц (₽)?
+      <input id="monthEarnedInput" type="number" min="0" step="1000" placeholder="0"
+             style="width:140px; font-family:'Courier New', monospace;">
+      <button id="monthEarnedSaveBtn">Сохранить</button>
+    </div>
+
+    <div id="monthSummaryText" style="margin-top:6px; font-size:13px;"></div>
+  </div>
+
+    <script>
+    const monthNames = [
+      'Январь','Февраль','Март','Апрель','Май','Июнь',
+      'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'
+    ];
+// цели по месяцам
+const MONTH_GOALS = {
+  // Декабрь 2025
+  '2025-12': [
+    { id: 'homework', label: 'Сделать домашки одногруппникам' },
+    { id: 'voronezh', label: 'Съездить в Воронеж' },
+    { id: 'nastya', label: 'Встретиться с Настей в Воронеже' },
+    { id: 'sanya', label: 'Встретиться с Саньком' },
+    { id: 'grandpa', label: 'Поздравить дедушку с днём рождения' },
+    { id: 'ny', label: 'Отметить Новый год' },
+    { id: 'session', label: 'Сдать сессию' },
+    { id: 'practice', label: 'Сдать работу по практике' }
+  ],
+
+  // Пример для января 2026 — сюда потом впишешь СВОИ цели
+  '2026-01': [
+    { id: 'jan_example1', label: 'Встретиться с Надей' },
+    { id: 'jan_example2', label: 'Пересдать предзащиту' }
+  ]
+};
+
+    const STORAGE_KEY = 'myColorTracker_v2';
+const MONTH_GOALS_KEY = 'myColorTracker_month_goals_v1';
+// события (расписание) по датам
+const DAY_EVENTS = [
+  { date: '2025-12-20', time: '23:28', title: 'Поезд в Воронеж' },
+
+  { date: '2025-12-22', time: '',      title: 'День рождения дедушки' },
+  { date: '2025-12-22', time: '21:15', title: 'Поезд в Москву' },
+
+  { date: '2025-12-23', time: '16:00', title: 'Даня 40 мин' },
+  { date: '2025-12-23', time: '17:00', title: 'Татьяна 120 мин' },
+  { date: '2025-12-23', time: '20:00', title: 'Софья 60 мин' },
+
+  { date: '2025-12-24', time: '15:00', title: 'Кирилл 40 мин' },
+  { date: '2025-12-24', time: '19:00', title: 'Женя 40 мин' }
+];
+
+    let currentYear;
+    let currentMonthIndex; // 0–11
+    let selectedDateKey = null; // YYYY-MM-DD
+
+    // структура: { 'YYYY-MM-DD': { diploma, method, second, rest, event, earned, saved } }
+    let dayAnswers = {};
+// загрузка сохранённых галочек целей месяца
+function loadMonthGoalsState() {
+  try {
+    const raw = localStorage.getItem(MONTH_GOALS_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw);
+  } catch (e) {
+    return {};
+  }
+}
+
+// здесь будем хранить состояние галочек по месяцам
+let monthGoalsState = loadMonthGoalsState();
+
+// отрисовать цели для текущего месяца
+function renderMonthGoals() {
+  const container = document.getElementById('monthGoalsContainer');
+  if (!container) return;
+
+  const ymKey = currentYear + '-' + String(currentMonthIndex + 1).padStart(2, '0');
+  const goals = MONTH_GOALS[ymKey] || [];
+
+  // очищаем контейнер
+  container.innerHTML = '';
+
+  const title = document.createElement('div');
+  title.textContent = 'Цели месяца:';
+  title.style.marginBottom = '4px';
+  container.appendChild(title);
+
+  goals.forEach(goal => {
+    const wrap = document.createElement('div');
+
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+
+    // уникальный id = год-месяц + цель
+    const checkboxId = ymKey + '_' + goal.id;
+    checkbox.id = checkboxId;
+
+    // восстановить сохранённое состояние
+    const monthState = monthGoalsState[ymKey] || {};
+    checkbox.checked = !!monthState[goal.id];
+
+    checkbox.addEventListener('change', () => {
+      // обновляем состояние и сохраняем в localStorage
+      const currentMonthState = monthGoalsState[ymKey] || {};
+      currentMonthState[goal.id] = checkbox.checked;
+      monthGoalsState[ymKey] = currentMonthState;
+      localStorage.setItem(MONTH_GOALS_KEY, JSON.stringify(monthGoalsState));
+    });
+
+    label.appendChild(checkbox);
+    label.appendChild(document.createTextNode(' ' + goal.label));
+
+    wrap.appendChild(label);
+    container.appendChild(wrap);
+  });
+
+  if (goals.length === 0) {
+    const msg = document.createElement('div');
+    msg.textContent = 'Для этого месяца цели ещё не заданы.';
+    msg.style.fontSize = '12px';
+    msg.style.color = '#64739a';
+    container.appendChild(msg);
+  }
+}
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return {};
+        return JSON.parse(raw);
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(dayAnswers));
+    }
+
+    function initCurrentMonth() {
+      const now = new Date();
+      currentYear = now.getFullYear();
+      currentMonthIndex = now.getMonth();
+    }
+
+    function makeDateKey(year, month1, day) {
+      return (
+        year +
+        '-' +
+        String(month1).padStart(2, '0') +
+        '-' +
+        String(day).padStart(2, '0')
+      );
+    }
+
+    function renderMonth() {
+      const label = document.getElementById('monthLabel');
+      label.textContent = monthNames[currentMonthIndex] + ' ' + currentYear;
+
+      const calendarEl = document.getElementById('calendar');
+      calendarEl.innerHTML = '';
+
+      const firstDay = new Date(currentYear, currentMonthIndex, 1);
+      const lastDay = new Date(currentYear, currentMonthIndex + 1, 0);
+
+      const startWeekday = (firstDay.getDay() + 6) % 7; // 0 = Пн
+
+      for (let i = 0; i < startWeekday; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'day-cell empty';
+        calendarEl.appendChild(emptyCell);
+      }
+
+      const today = new Date();
+      const todayYear = today.getFullYear();
+      const todayMonth = today.getMonth();
+      const todayDate = today.getDate();
+
+      for (let day = 1; day <= lastDay.getDate(); day++) {
+        const cell = document.createElement('div');
+        cell.className = 'day-cell';
+        cell.textContent = day;
+
+        if (
+          currentYear === todayYear &&
+          currentMonthIndex === todayMonth &&
+          day === todayDate
+        ) {
+          cell.classList.add('today');
+        }
+
+        const key = makeDateKey(currentYear, currentMonthIndex + 1, day);
+        const data = dayAnswers[key];
+        if (data) {
+          const colorClass = getColorClassForDay(data);
+          if (colorClass) cell.classList.add(colorClass);
+        }
+
+        cell.addEventListener('click', () => {
+          selectDay(currentYear, currentMonthIndex + 1, day);
+        });
+
+        calendarEl.appendChild(cell);
+      }
+    }
+
+    // текущие ответы для выбранного дня
+    let currentDayData = {
+      diploma: null,
+      method: null,
+      second: null,
+      rest: null,
+      event: null,
+      earned: 0,
+      saved: 0
+    };
+
+        function selectDay(year, month1, day) {
+      selectedDateKey = makeDateKey(year, month1, day);
+
+      const dateStr = `${String(day).padStart(2,'0')}.${String(month1).padStart(2,'0')}.${year}`;
+      document.getElementById('selectedDateText').textContent =
+        'Выбранный день: ' + dateStr;
+
+      const existing = dayAnswers[selectedDateKey] || {
+        diploma: null,
+        method: null,
+        second: null,
+        rest: null,
+        event: null,
+        earned: 0,
+        saved: 0
+      };
+
+      currentDayData = { ...existing };
+
+      document.getElementById('daySaveStatus').textContent = '';
+
+      const earnedInput = document.getElementById('earnedInput');
+      const savedInput = document.getElementById('savedInput');
+      earnedInput.value = existing.earned ? existing.earned : '';
+      savedInput.value = existing.saved ? existing.saved : '';
+
+      const fields = ['diploma', 'method', 'second', 'rest', 'event'];
+      fields.forEach(f => {
+        const buttons = document.querySelectorAll('.choice-btn[data-field="' + f + '"]');
+        buttons.forEach(b => {
+          b.classList.remove('choice-yes-active');
+          b.classList.remove('choice-no-active');
+          const val = currentDayData[f];
+          if (val === true && b.dataset.value === 'yes') {
+            b.classList.add('choice-yes-active');
+          }
+          if (val === false && b.dataset.value === 'no') {
+            b.classList.add('choice-no-active');
+          }
+        });
+      });
+
+      // показать расписание на этот день
+      const eventsContainer = document.getElementById('dayEventsPanel');
+      if (eventsContainer) {
+        const dateKey = selectedDateKey; // формат YYYY-MM-DD
+        const eventsForDay = DAY_EVENTS.filter(ev => ev.date === dateKey);
+
+        if (eventsForDay.length === 0) {
+          eventsContainer.textContent = 'На этот день событий нет.';
+        } else {
+          const lines = eventsForDay.map(ev => {
+            return (ev.time ? ev.time + ' — ' : '') + ev.title;
+          });
+          eventsContainer.innerHTML =
+            '<div style="font-weight:700; margin-bottom:4px;">Расписание дня:</div>' +
+            lines.map(l => '<div>' + l + '</div>').join('');
+        }
+      }
+    }
+
+    function setTodayAnswer(field, value, btnEl) {
+      if (!selectedDateKey) return;
+      currentDayData[field] = value;
+      document.getElementById('daySaveStatus').textContent = '';
+
+      const allButtons = document.querySelectorAll(
+        '.choice-btn[data-field="' + field + '"]'
+      );
+      allButtons.forEach(b => {
+        b.classList.remove('choice-yes-active');
+        b.classList.remove('choice-no-active');
+      });
+
+      if (value === true) {
+        btnEl.classList.add('choice-yes-active');
+      } else {
+        btnEl.classList.add('choice-no-active');
+      }
+    }
+
+    function saveSelectedDay() {
+      if (!selectedDateKey) return;
+
+      const earnedInput = document.getElementById('earnedInput');
+      const savedInput = document.getElementById('savedInput');
+
+      const earnedVal = parseInt(earnedInput.value || '0', 10);
+      const savedVal = parseInt(savedInput.value || '0', 10);
+
+      currentDayData.earned = isNaN(earnedVal) ? 0 : earnedVal;
+      currentDayData.saved = isNaN(savedVal) ? 0 : savedVal;
+
+      dayAnswers[selectedDateKey] = currentDayData;
+      saveData();
+
+      document.getElementById('daySaveStatus').textContent = 'Сохранено ✔';
+      renderMonth();
+    }
+
+    function getColorClassForDay(data) {
+      let completed = 0;
+
+      if (data.diploma === true) completed++;
+      if (data.method === true) completed++;
+      if (data.second === true) completed++;
+      if (data.rest === true) completed++;
+      if (data.event === true) completed++;
+
+      if (data.earned && data.earned > 2000) completed++;
+      if (data.saved && data.saved > 100) completed++;
+
+      if (completed === 0) return null;
+      if (completed <= 2) return 'level1';
+      if (completed <= 4) return 'level2';
+      return 'level3';
+    }
+
+    function changeMonth(delta) {
+  currentMonthIndex += delta;
+  if (currentMonthIndex < 0) {
+    currentMonthIndex = 11;
+    currentYear -= 1;
+  } else if (currentMonthIndex > 11) {
+    currentMonthIndex = 0;
+    currentYear += 1;
+  }
+  renderMonth();
+  renderMonthGoals();
+}
+
+        window.addEventListener('load', () => {
+      dayAnswers = loadData();
+      initCurrentMonth();
+      renderMonth();
+      renderMonthGoals(); // рисуем цели месяца сразу
+
+      document.getElementById('prevMonthBtn').addEventListener('click', () =>
+        changeMonth(-1)
+      );
+      document.getElementById('nextMonthBtn').addEventListener('click', () =>
+        changeMonth(1)
+      );
+    });
+
+  </script>
+</body>
+</html>
